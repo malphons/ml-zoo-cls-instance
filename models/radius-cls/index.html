@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radius Neighbors Classifier &mdash; ML Zoo</title>
+    <meta name="description" content="Interactive deep-dive into the Radius Neighbors Classifier with 2D decision boundary visualization.">
+
+    <style>
+        :root {
+            --bg-primary:#0d1117;--bg-secondary:#161b22;--bg-card:#1c2128;
+            --bg-card-hover:#272d36;--bg-input:#21262d;
+            --text-primary:#e6edf3;--text-secondary:#8b949e;--text-muted:#6e7681;
+            --text-link:#58a6ff;--border-default:#30363d;--border-muted:#21262d;
+            --radius-sm:6px;--radius-md:10px;--transition:.2s ease;
+        }
+        :root[data-theme="light"] {
+            --bg-primary:#ffffff;--bg-secondary:#f6f8fa;--bg-card:#ffffff;
+            --bg-card-hover:#f3f4f6;--bg-input:#f6f8fa;
+            --text-primary:#1f2328;--text-secondary:#656d76;--text-muted:#8b949e;
+            --text-link:#0969da;--border-default:#d0d7de;--border-muted:#d8dee4;
+        }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+             color:var(--text-primary);background:var(--bg-primary);-webkit-font-smoothing:antialiased;
+             line-height:1.6}
+    </style>
+    <link rel="stylesheet" href="../../css/model.css">
+
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- D3.js -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <div class="model-page">
+
+        <!-- Navigation -->
+        <nav class="model-nav">
+            <a href="../../../../" class="model-nav__back">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                Back to ML Zoo
+            </a>
+        </nav>
+
+        <!-- Hero -->
+        <section class="model-hero">
+            <h1 class="model-hero__title">Radius Neighbors Classifier</h1>
+            <div class="model-hero__meta">
+                <span class="model-hero__badge" style="background:#3fb950;color:#fff">Classification</span>
+                <span class="model-hero__badge" style="background:rgba(247,120,186,.15);color:#f778ba">Instance-Based</span>
+                <span class="model-hero__year">Est. 1951</span>
+            </div>
+            <p class="model-hero__desc">
+                A non-parametric, lazy learning algorithm that classifies by majority vote among all
+                training samples within a fixed radius of the query point, adapting the effective
+                neighborhood size to local data density.
+            </p>
+        </section>
+
+        <!-- Interactive Diagram -->
+        <div class="model-diagram">
+            <div class="model-diagram__controls">
+                <button class="model-diagram__btn" id="btn-regions">Show Regions</button>
+                <button class="model-diagram__btn" id="btn-radius">Show Radius</button>
+                <button class="model-diagram__btn" onclick="MLZoo.diagram.resetZoom()">Reset View</button>
+            </div>
+            <div id="diagram-container"></div>
+        </div>
+
+        <!-- Radius slider -->
+        <div class="model-slider" id="slider-radius">
+            <span class="model-slider__label">radius:</span>
+            <input type="range" class="model-slider__input" min="0.3" max="2.0" step="0.1" value="1.5" id="radius-input">
+            <span class="model-slider__value" id="radius-value">1.5</span>
+        </div>
+
+        <!-- Neighbor count display -->
+        <div class="model-slider" id="neighbor-count-display" style="margin-top:-8px">
+            <span class="model-slider__label">Neighbors found:</span>
+            <span class="model-slider__value" id="neighbor-count" style="color:#f778ba">0</span>
+        </div>
+
+        <!-- Tabs -->
+        <div class="model-tabs">
+            <button class="model-tab-btn model-tab-btn--active" data-tab="overview">Overview</button>
+            <button class="model-tab-btn" data-tab="howto">How It Works</button>
+            <button class="model-tab-btn" data-tab="math">Math</button>
+            <button class="model-tab-btn" data-tab="code">Code</button>
+            <button class="model-tab-btn" data-tab="references">References</button>
+        </div>
+
+        <!-- Tab: Overview -->
+        <div class="model-tab-content model-tab-content--active" id="tab-overview">
+            <div class="model-section">
+                <h2>Overview</h2>
+                <p>
+                    The Radius Neighbors Classifier is a variant of nearest-neighbor classification where,
+                    instead of fixing the number of neighbors k, you fix a <strong>radius r</strong> and
+                    classify based on all training points within that distance. This means the number of
+                    neighbors varies per query point &mdash; dense regions use more neighbors while sparse
+                    regions use fewer.
+                </p>
+                <p>
+                    Like kNN, this approach was inspired by the foundational work of Fix and Hodges (1951).
+                    The radius-based approach is particularly useful when the data has variable density,
+                    as the neighborhood naturally adapts to the local structure. It can also flag outlier
+                    query points that have no training neighbors within the radius.
+                </p>
+
+                <h3>When to Use</h3>
+                <ul>
+                    <li>Your data has varying density across the feature space</li>
+                    <li>You want the neighborhood size to adapt to local data density</li>
+                    <li>You need outlier detection (query points with zero neighbors are flagged)</li>
+                    <li>Spatial classification where a fixed neighborhood distance is meaningful</li>
+                </ul>
+
+                <div class="model-proscons">
+                    <div class="model-pros">
+                        <h4>Pros</h4>
+                        <ul>
+                            <li>Adapts to local data density automatically</li>
+                            <li>Natural outlier detection (zero-neighbor queries)</li>
+                            <li>No assumption about data distribution</li>
+                            <li>More robust than kNN in variable-density data</li>
+                            <li>Avoids including distant, irrelevant neighbors</li>
+                        </ul>
+                    </div>
+                    <div class="model-cons">
+                        <h4>Cons</h4>
+                        <ul>
+                            <li>Choosing the right radius requires domain knowledge or tuning</li>
+                            <li>May find zero neighbors in sparse regions (needs fallback)</li>
+                            <li>Sensitive to feature scale &mdash; requires normalization</li>
+                            <li>Slow prediction for large datasets (scan all points)</li>
+                            <li>Uneven vote counts across query points</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: How It Works -->
+        <div class="model-tab-content" id="tab-howto">
+            <div class="model-section">
+                <h2>How It Works</h2>
+                <p>
+                    Like kNN, Radius Neighbors is a lazy learning algorithm with no explicit training phase.
+                    The key difference is how the neighborhood is defined: instead of the k closest points,
+                    it uses all points within a fixed distance threshold.
+                </p>
+
+                <h3>Step-by-Step</h3>
+                <ol style="color:var(--text-secondary);padding-left:20px;margin-bottom:16px">
+                    <li style="margin-bottom:8px">
+                        <strong>Store the training data:</strong> Save all feature vectors and their class
+                        labels. No model parameters are learned.
+                    </li>
+                    <li style="margin-bottom:8px">
+                        <strong>Receive a query point:</strong> A new, unlabeled sample arrives for
+                        classification.
+                    </li>
+                    <li style="margin-bottom:8px">
+                        <strong>Compute distances:</strong> Calculate the distance from the query point to
+                        every training sample using a chosen metric (e.g., Euclidean).
+                    </li>
+                    <li style="margin-bottom:8px">
+                        <strong>Find all neighbors within radius r:</strong> Select every training point
+                        whose distance to the query is less than or equal to r.
+                    </li>
+                    <li style="margin-bottom:8px">
+                        <strong>Majority vote:</strong> Among the neighbors found, the most frequent class
+                        is the prediction. If no neighbors are found, an outlier label is assigned or an
+                        error is raised.
+                    </li>
+                </ol>
+
+                <h3>Choosing the Radius</h3>
+                <p>
+                    The radius r is the critical hyperparameter. A small radius leads to very local
+                    predictions &mdash; each query point is classified by only its immediate neighbors,
+                    resulting in a complex boundary. A large radius smooths the boundary by including
+                    more distant training points. The optimal radius can be found via cross-validation,
+                    or estimated from the average inter-point distance in the training data.
+                </p>
+
+                <h3>Handling Zero Neighbors</h3>
+                <p>
+                    When no training points fall within the radius for a query, the model has no basis for
+                    prediction. Common strategies include: assigning the most frequent overall class,
+                    increasing the radius for that query, or flagging it as an outlier. In scikit-learn,
+                    the <code>outlier_label</code> parameter controls this behavior.
+                </p>
+
+                <h3>Comparison with kNN</h3>
+                <p>
+                    While kNN always uses exactly k neighbors regardless of their distance, Radius Neighbors
+                    uses a variable number of neighbors based on proximity. In dense regions, many points
+                    contribute to the vote, producing stable predictions. In sparse regions, few or no
+                    points contribute, allowing the model to flag uncertain predictions.
+                </p>
+            </div>
+        </div>
+
+        <!-- Tab: Math -->
+        <div class="model-tab-content" id="tab-math">
+            <div class="model-section">
+                <h2>Key Equations</h2>
+
+                <div class="model-math">
+                    <div class="model-math__label">Radius Neighborhood</div>
+                    <p>$$N_r(\mathbf{x}) = \{ \mathbf{x}_i \in \mathcal{D} \mid d(\mathbf{x}, \mathbf{x}_i) \leq r \}$$</p>
+                    <p>The set of all training points within radius $r$ of the query point $\mathbf{x}$.
+                    Unlike kNN where $|N_k| = k$ is fixed, $|N_r|$ varies with local density.</p>
+                </div>
+
+                <div class="model-math">
+                    <div class="model-math__label">Radius Neighbors Decision Rule</div>
+                    <p>$$\hat{y}(\mathbf{x}) = \arg\max_{c \in \mathcal{C}} \sum_{i : \mathbf{x}_i \in N_r(\mathbf{x})} \mathbb{1}(y_i = c)$$</p>
+                    <p>The predicted class is determined by majority vote among all points in the
+                    radius neighborhood. If $N_r(\mathbf{x}) = \emptyset$, the query is an outlier.</p>
+                </div>
+
+                <div class="model-math">
+                    <div class="model-math__label">Distance-Weighted Variant</div>
+                    <p>$$\hat{y}(\mathbf{x}) = \arg\max_{c \in \mathcal{C}} \sum_{i : \mathbf{x}_i \in N_r(\mathbf{x})} \frac{1}{d(\mathbf{x}, \mathbf{x}_i)} \cdot \mathbb{1}(y_i = c)$$</p>
+                    <p>Closer neighbors receive higher weight in the vote. This reduces the influence
+                    of points near the boundary of the radius and often improves predictions.</p>
+                </div>
+
+                <div class="model-math">
+                    <div class="model-math__label">Kernel Density Estimation Connection</div>
+                    <p>$$\hat{p}(\mathbf{x}) = \frac{1}{N \cdot V_r} \sum_{i=1}^{N} K\left(\frac{d(\mathbf{x}, \mathbf{x}_i)}{r}\right)$$</p>
+                    <p>Radius neighbors classification is closely related to kernel density estimation
+                    (KDE) with a uniform (box) kernel of bandwidth $r$. The class-conditional density
+                    estimates can be used to derive the posterior class probability via Bayes' theorem.</p>
+                </div>
+
+                <div class="model-math">
+                    <div class="model-math__label">Adaptive Radius Selection</div>
+                    <p>An adaptive approach sets the radius per-class or per-region. One heuristic uses
+                    the average distance to the $k$-th nearest neighbor across the training set:</p>
+                    <p>$$r_{\text{adaptive}} = \frac{1}{N} \sum_{i=1}^{N} d(\mathbf{x}_i, \mathbf{x}_i^{(k)})$$</p>
+                    <p>where $\mathbf{x}_i^{(k)}$ is the $k$-th nearest neighbor of training point $\mathbf{x}_i$.
+                    This produces a radius that captures approximately $k$ neighbors on average.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Code -->
+        <div class="model-tab-content" id="tab-code">
+            <div class="model-section">
+                <h2>scikit-learn</h2>
+                <div class="model-code">
+                    <div class="model-code__label">Python</div>
+                    <pre><code>from sklearn.neighbors import RadiusNeighborsClassifier
+from sklearn.model_selection import cross_val_score, train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import Pipeline
+from sklearn.metrics import accuracy_score, classification_report
+import numpy as np
+
+# Split data
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# Build pipeline with scaling (critical for distance-based models)
+pipe = Pipeline([
+    ('scaler', StandardScaler()),
+    ('rnc', RadiusNeighborsClassifier(
+        radius=1.0,
+        weights='uniform',
+        outlier_label='most_frequent'  # handle zero-neighbor queries
+    ))
+])
+
+# Cross-validation to choose radius
+radii = np.arange(0.5, 3.0, 0.25)
+cv_scores = []
+for r in radii:
+    pipe.set_params(rnc__radius=r)
+    try:
+        scores = cross_val_score(pipe, X_train, y_train, cv=5,
+                                 scoring='accuracy')
+        cv_scores.append(scores.mean())
+    except ValueError:
+        cv_scores.append(0)  # radius too small, no neighbors
+
+best_r = radii[np.argmax(cv_scores)]
+print(f"Best radius: {best_r:.2f} (CV accuracy: {max(cv_scores):.4f})")
+
+# Fit with best radius
+pipe.set_params(rnc__radius=best_r)
+pipe.fit(X_train, y_train)
+
+# Predict
+y_pred = pipe.predict(X_test)
+
+# Evaluate
+print(f"Test Accuracy: {accuracy_score(y_test, y_pred):.4f}")
+print(classification_report(y_test, y_pred))</code></pre>
+                </div>
+
+                <h2>Distance-Weighted Radius Neighbors</h2>
+                <div class="model-code">
+                    <div class="model-code__label">Python</div>
+                    <pre><code># Use distance weighting and custom outlier handling
+model = RadiusNeighborsClassifier(
+    radius=1.5,
+    weights='distance',           # inverse distance weighting
+    outlier_label='most_frequent', # assign most common class to outliers
+    metric='euclidean'
+)
+
+# Estimate a good radius from training data
+from sklearn.neighbors import NearestNeighbors
+
+nn = NearestNeighbors(n_neighbors=5)
+nn.fit(X_train_scaled)
+dists, _ = nn.kneighbors(X_train_scaled)
+suggested_radius = dists[:, -1].mean()
+print(f"Suggested radius (avg 5-NN dist): {suggested_radius:.3f}")</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: References -->
+        <div class="model-tab-content" id="tab-references">
+            <div class="model-section">
+                <h2>Key References</h2>
+                <ul>
+                    <li>Fix, E. &amp; Hodges, J. L. (1951). Discriminatory Analysis &mdash; Nonparametric
+                        Discrimination: Consistency Properties. <em>USAF School of Aviation Medicine,
+                        Technical Report 4</em>.</li>
+                    <li>Silverman, B. W. (1986). <em>Density Estimation for Statistics and Data Analysis</em>.
+                        Chapman &amp; Hall/CRC.</li>
+                    <li>Hastie, T., Tibshirani, R. &amp; Friedman, J. <em>The Elements of Statistical
+                        Learning</em>, 2nd Edition, Chapter 13: Prototype Methods and Nearest-Neighbors.</li>
+                    <li>Devroye, L., Gy&ouml;rfi, L. &amp; Lugosi, G. (1996). <em>A Probabilistic Theory of
+                        Pattern Recognition</em>. Springer.</li>
+                </ul>
+
+                <h3>Related Models</h3>
+                <div class="model-related">
+                    <a href="../knn-cls/" class="model-related__link">kNN Classifier</a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/data.js"></script>
+    <script src="../../js/shared-diagram.js"></script>
+
+    <script>
+    (function () {
+        /* ---------- Theme ---------- */
+        var t = localStorage.getItem('mlzoo_theme');
+        if (t) document.documentElement.setAttribute('data-theme', t);
+
+        /* ---------- Tab switching ---------- */
+        document.querySelectorAll('.model-tab-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                document.querySelectorAll('.model-tab-btn').forEach(function (b) {
+                    b.classList.remove('model-tab-btn--active');
+                });
+                document.querySelectorAll('.model-tab-content').forEach(function (c) {
+                    c.classList.remove('model-tab-content--active');
+                });
+                btn.classList.add('model-tab-btn--active');
+                var tab = document.getElementById('tab-' + btn.getAttribute('data-tab'));
+                if (tab) tab.classList.add('model-tab-content--active');
+            });
+        });
+
+        /* ---------- KaTeX auto-render ---------- */
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof renderMathInElement !== 'undefined') {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false }
+                    ]
+                });
+            }
+        });
+
+        /* ---------- Diagram init ---------- */
+        var data = window.MLZoo.modelData;
+        MLZoo.diagram.init('#diagram-container', data.config);
+        MLZoo.diagram.drawPoints(data.points);
+
+        var showRegions = false;
+        var showRadius = false;
+        var currentRadius = 1.5;
+
+        /* ---------- Update neighbor count display ---------- */
+        function updateNeighborCount() {
+            var nb = data.getNeighbors(currentRadius);
+            var el = document.getElementById('neighbor-count');
+            if (el) el.textContent = nb.count;
+        }
+        updateNeighborCount();
+
+        /* ---------- Redraw based on current state ---------- */
+        function redraw() {
+            MLZoo.diagram.clear();
+            if (showRegions) {
+                MLZoo.diagram.drawRegions(data.makeClassifyFn(currentRadius), { opacity: 0.12 });
+            }
+            MLZoo.diagram.drawPoints(data.points);
+            if (showRadius) {
+                var nb = data.getNeighbors(currentRadius);
+                MLZoo.diagram.drawNeighborhood(data.queryPoint, currentRadius);
+                MLZoo.diagram.drawNeighborLinks(data.queryPoint, nb.points);
+                MLZoo.diagram.highlightNeighbors(data.points, nb.indices);
+                MLZoo.diagram.drawQueryPoint(data.queryPoint, { label: 'query' });
+            }
+            updateNeighborCount();
+        }
+
+        /* ---------- Toggle Regions ---------- */
+        document.getElementById('btn-regions').addEventListener('click', function () {
+            showRegions = !showRegions;
+            this.textContent = showRegions ? 'Hide Regions' : 'Show Regions';
+            redraw();
+        });
+
+        /* ---------- Toggle Radius ---------- */
+        document.getElementById('btn-radius').addEventListener('click', function () {
+            showRadius = !showRadius;
+            this.textContent = showRadius ? 'Hide Radius' : 'Show Radius';
+            redraw();
+        });
+
+        /* ---------- Radius slider ---------- */
+        var radiusInput = document.getElementById('radius-input');
+        var radiusValue = document.getElementById('radius-value');
+
+        radiusInput.addEventListener('input', function () {
+            currentRadius = parseFloat(this.value);
+            radiusValue.textContent = currentRadius.toFixed(1);
+            redraw();
+        });
+    })();
+    </script>
+</body>
+</html>

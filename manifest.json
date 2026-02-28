@@ -1,0 +1,40 @@
+{
+    "schema_version": "1.0",
+    "repo_id": "ml-zoo-cls-instance",
+    "task": "classification",
+    "subcategory": "instance",
+    "label": "Instance-Based Classifiers",
+    "color_accent": "#f778ba",
+    "models": [
+        {
+            "id": "knn-cls",
+            "name": "k-Nearest Neighbors Classifier",
+            "short_description": "Classifies by majority vote among the k closest training samples in feature space.",
+            "task": "classification",
+            "subcategory": "instance",
+            "tags": ["lazy-learning", "non-parametric", "distance-based", "local"],
+            "year_introduced": 1951,
+            "key_paper": "Fix & Hodges (1951); Cover & Hart (1967)",
+            "complexity": "beginner",
+            "color_accent": "#f778ba",
+            "use_cases": ["baseline classifier", "recommendation", "anomaly detection"],
+            "sklearn_class": "sklearn.neighbors.KNeighborsClassifier",
+            "related_models": ["radius-cls", "knn-reg", "gaussian-nb"]
+        },
+        {
+            "id": "radius-cls",
+            "name": "Radius Neighbors Classifier",
+            "short_description": "Classifies by majority vote among all training samples within a fixed radius of the query point.",
+            "task": "classification",
+            "subcategory": "instance",
+            "tags": ["lazy-learning", "non-parametric", "radius-based", "local"],
+            "year_introduced": 1951,
+            "key_paper": "Fix & Hodges (1951)",
+            "complexity": "beginner",
+            "color_accent": "#f778ba",
+            "use_cases": ["variable density data", "spatial classification", "outlier-robust"],
+            "sklearn_class": "sklearn.neighbors.RadiusNeighborsClassifier",
+            "related_models": ["knn-cls", "radius-reg", "gaussian-nb"]
+        }
+    ]
+}
